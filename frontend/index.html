@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en" data-theme="{{.Initial}}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{.Title}}</title>
+  <meta name="mdv-initial" content="{{.Initial}}">
+  <meta name="mdv-forced" content="{{if .Forced}}1{{else}}0{{end}}">
+  <link rel="stylesheet" href="/_mdview/app.css">
+  <link id="mdv-theme" rel="stylesheet" href="/_mdview/themes/{{.Initial}}.css">
+  <script>
+    // Resolve the active theme before first paint to avoid a flash of the wrong
+    // colours. A --theme flag wins; otherwise a stored choice, then the OS
+    // colour-scheme preference, then the server default.
+    (function () {
+      try {
+        var meta = function (n) { var m = document.querySelector('meta[name=' + n + ']'); return m ? m.content : ''; };
+        var initial = meta('mdv-initial');
+        var theme = initial;
+        if (meta('mdv-forced') !== '1') {
+          var stored = localStorage.getItem('mdv-theme');
+          if (stored) {
+            theme = stored;
+          } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+            theme = 'github-dark';
+          }
+        }
+        if (theme && theme !== initial) {
+          document.documentElement.setAttribute('data-theme', theme);
+          document.getElementById('mdv-theme').setAttribute('href', '/_mdview/themes/' + theme + '.css');
+        }
+      } catch (e) { /* fall back to the server default */ }
+    })();
+  </script>
+</head>
+<body>
+  <div class="mdv-toolbar">
+    <select id="mdv-theme-select" aria-label="Theme">
+      {{range .Themes}}<option value="{{.ID}}">{{.Name}}</option>{{end}}
+    </select>
+  </div>
+  <main class="markdown-body">
+{{.Content}}
+  </main>
+  <script src="/_mdview/app.js"></script>
+</body>
+</html>

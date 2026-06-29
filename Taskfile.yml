@@ -1,0 +1,43 @@
+version: '3'
+
+# mdview keeps its build deliberately simple: the frontend is plain static files
+# embedded into the binary, so there is no npm/Vite step. A normal `go build`
+# produces a working CLI; packaging only adds an .app bundle for file
+# associations.
+
+vars:
+  APP: mdview
+  BIN: bin
+
+tasks:
+  build:
+    desc: Build the mdview binary into ./bin
+    cmds:
+      - go build -o {{.BIN}}/{{.APP}} .
+
+  install:
+    desc: Install mdview into your Go bin directory
+    cmds:
+      - go install .
+
+  run:
+    desc: 'Run on a file (FILE=path/to.md, defaults to the sample)'
+    cmds:
+      - go run . {{.FILE | default "testdata/sample.md"}}
+
+  test:
+    desc: Run the test suite
+    cmds:
+      - go test ./...
+
+  package:darwin:
+    desc: Build mdview.app with markdown file associations (macOS)
+    cmds:
+      - go build -tags production -trimpath -ldflags "-w -s" -o {{.BIN}}/{{.APP}} .
+      - rm -rf "{{.BIN}}/{{.APP}}.app"
+      - mkdir -p "{{.BIN}}/{{.APP}}.app/Contents/MacOS"
+      - mkdir -p "{{.BIN}}/{{.APP}}.app/Contents/Resources"
+      - cp build/darwin/Info.plist "{{.BIN}}/{{.APP}}.app/Contents/Info.plist"
+      - cp "{{.BIN}}/{{.APP}}" "{{.BIN}}/{{.APP}}.app/Contents/MacOS/{{.APP}}"
+      - codesign --force --deep --sign - "{{.BIN}}/{{.APP}}.app"
+      - echo "Built {{.BIN}}/{{.APP}}.app — move it to /Applications, then set it as the default app for .md files."
